@@ -42,7 +42,7 @@ jobs:
           remove_tool_cache: true
           remove_swap: true
           testing: false
-          
+
       - name: Initialization Environment
         run: |
           sudo apt update
@@ -52,10 +52,10 @@ jobs:
           sudo ln -s /mnt/build_wrt $GITHUB_WORKSPACE
 
       - name: 克隆当前仓库 (Clone current repo)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 克隆 ImmortalWrt 仓库 (Clone ImmortalWrt repo)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: '${{inputs.owner}}/${{inputs.repo}}'
           ref: ${{inputs.branch}}
@@ -74,13 +74,22 @@ jobs:
         working-directory: ImmortalWrt
         run: ./scripts/feeds update -a && ./scripts/feeds install -a
 
+      - name: 修复 Rust CI LLVM 下载问题 (Fix Rust CI LLVM download)
+        working-directory: ImmortalWrt
+        run: |
+          RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"
+          if [ -f "$RUST_MAKEFILE" ]; then
+            sed -i 's/--set=llvm.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' "$RUST_MAKEFILE"
+            echo "Rust Makefile patched."
+          fi
+
       - name: 复制当前仓库的.config文件到 ImmortalWrt 仓库 (Copy current repo config to ImmortalWrt repo)
         run: |
           cp -f .config ImmortalWrt/
           cp -f .config ImmortalWrt/config.txt
 
       - name: 编译前上传配置 (Upload config before build)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: config-before-build
           path: |
@@ -89,15 +98,19 @@ jobs:
       - name: 多线程编译 ImmortalWrt (Build ImmortalWrt multithreading)
         if: ${{inputs.multithreading == true}}
         working-directory: ImmortalWrt
+        env:
+          CI: false
         run: make -j$(nproc) V=s
 
       - name: 单线程编译 ImmortalWrt (Build ImmortalWrt single thread)
         if: ${{inputs.multithreading == false}}
         working-directory: ImmortalWrt
+        env:
+          CI: false
         run: make -j1 V=s
 
       - name: 上传编译结果到 Artifact (Upload build result to Artifact)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ImmortalWrt-build-result
           path: ImmortalWrt/bin/targets
@@ -116,7 +129,7 @@ jobs:
           remove_tool_cache: true
           remove_swap: true
           testing: false
-          
+
       - name: Initialization Environment
         run: |
           sudo apt update
@@ -126,10 +139,10 @@ jobs:
           sudo ln -s /mnt/build_wrt $GITHUB_WORKSPACE
 
       - name: 克隆当前仓库 (Clone current repo)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: 克隆 ImmortalWrt 仓库 (Clone ImmortalWrt repo)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: '${{inputs.owner}}/${{inputs.repo}}'
           ref: ${{inputs.branch}}
@@ -148,6 +161,15 @@ jobs:
         working-directory: ImmortalWrt
         run: ./scripts/feeds update -a && ./scripts/feeds install -a
 
+      - name: 修复 Rust CI LLVM 下载问题 (Fix Rust CI LLVM download)
+        working-directory: ImmortalWrt
+        run: |
+          RUST_MAKEFILE="feeds/packages/lang/rust/Makefile"
+          if [ -f "$RUST_MAKEFILE" ]; then
+            sed -i 's/--set=llvm.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' "$RUST_MAKEFILE"
+            echo "Rust Makefile patched."
+          fi
+
       - name: 开启 SSH 服务 (Start SSH service)
         uses: lhotari/action-upterm@v1
         with:
@@ -163,7 +185,7 @@ jobs:
           cp -f ImmortalWrt/.config ImmortalWrt/config.txt
 
       - name: 编译前上传配置 (Upload config before build)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: config-before-build
           path: |
@@ -172,15 +194,19 @@ jobs:
       - name: 多线程编译 ImmortalWrt (Build ImmortalWrt multithreading)
         if: ${{inputs.multithreading == true}}
         working-directory: ImmortalWrt
+        env:
+          CI: false
         run: make -j$(nproc) V=s
 
       - name: 单线程编译 ImmortalWrt (Build ImmortalWrt single thread)
         if: ${{inputs.multithreading == false}}
         working-directory: ImmortalWrt
+        env:
+          CI: false
         run: make -j1 V=s
 
       - name: 上传编译结果到 Artifact (Upload build result to Artifact)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: ImmortalWrt-build-result
           path: ImmortalWrt/bin/targets
